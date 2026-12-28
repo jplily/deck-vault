@@ -535,6 +535,7 @@
       <div class="course-switch">
         <button class="course-btn active" data-course="dba1">📘 DBA1 架构<span>22 小节 · 171页 · 中/日/英</span></button>
         <button class="course-btn" data-course="dba2">📗 DBA2 运维<span>17 小节 · 172页 · 中文</span></button>
+        <button class="course-btn" data-course="dba3" style="grid-column: 1 / -1;">📙 DBA3 数据链路<span>23 小节 · 全 4 讲 · 中文</span></button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <span style="font-size:12px;color:var(--text-dim);font-weight:600;">口述稿语言</span>
@@ -1068,7 +1069,8 @@ async function loadCourse(cid, keepScroll = false) {
     b.classList.toggle("active", b.dataset.course === cid);
   });
   const eff = getEffectiveLang(cid, state.lang);
-  $("coursePageTotal").textContent = eff === "ja" ? `全 ${c.totalPages} 頁` : (eff === "en" ? `${c.totalPages} Slides` : `全 ${c.totalPages} 页`);
+  const unitZh = c.unit || "页";
+  $("coursePageTotal").textContent = eff === "ja" ? `全 ${c.totalPages} 頁` : (eff === "en" ? `${c.totalPages} Slides` : `全 ${c.totalPages} ${unitZh}`);
 
   flatSections = [];
   c.chapters.forEach(ch => {
@@ -1170,14 +1172,20 @@ function renderCurrentSection(resetScroll = false, jumpToPage = null) {
   $("prevSecBtn").disabled = idx <= 0;
   $("nextSecBtn").disabled = idx >= flatSections.length - 1;
 
+  const unitZh = c.unit || "页";
+  const pageBadge = c.unit
+    ? `📌 ${sec.ppt} / 共 ${c.totalPages} ${unitZh}`
+    : `📌 PPT ${sec.ppt} / ${isJa ? `全 ${c.totalPages} 頁` : (isEn ? `${c.totalPages} Slides` : `共 ${c.totalPages} 页`)}`;
+  const deckLabel = c.unit ? "课程来源" : (isJa ? "対応公式PPT" : (isEn ? "Official Deck" : "对应官方 PPT"));
+
   let html = `<div class="sec-banner">
     <div class="sec-banner-top">
-      <span class="tag-chip">📌 PPT ${sec.ppt} / ${isJa ? `全 ${c.totalPages} 頁` : (isEn ? `${c.totalPages} Slides` : `共 ${c.totalPages} 页`)}</span>
+      <span class="tag-chip">${pageBadge}</span>
       <span class="tag-chip">${sec.style}</span>
       <span>${isJa ? `約 ${sec.estMin} 分 · ${sec.chars} 文字` : (isEn ? `~${sec.estMin} min · ${sec.words || sec.chars} words` : `预计 ${sec.estMin} 分钟 · ${sec.chars} 字`)}</span>
     </div>
     <h1>${sec.title}</h1>
-    <div class="sec-banner-meta">${sec.chapterTitle} ｜ ${isJa ? "対応公式PPT" : (isEn ? "Official Deck" : "对应官方 PPT")}：${c.pptFile}</div>
+    <div class="sec-banner-meta">${sec.chapterTitle} ｜ ${deckLabel}：${c.pptFile}</div>
   </div>`;
 
   for (const b of sec.blocks) {
@@ -1372,8 +1380,8 @@ document.querySelectorAll(".course-btn").forEach(b => {
     stopTts(true);
     $("searchInput").value = "";
     const cid = b.dataset.course;
-    if (cid === "dba2" && state.lang !== "zh") {
-      showToast("DBA2 暂为中文版，已自动显示中文");
+    if (cid !== "dba1" && state.lang !== "zh") {
+      showToast(`${cid.toUpperCase()} 暂为中文版，已自动显示中文`);
     }
     loadCourse(cid);
   };
@@ -1388,8 +1396,9 @@ document.querySelectorAll(".lang-btn").forEach(b => {
     state.lang = newLang;
     safeSet("obcp_site_lang", newLang);
     const labelMap = { zh: "🇨🇳 已切换为中文口述稿", ja: "🇯🇵 已切换为日本語口述稿", en: "🇺🇸 Switched to English Script" };
-    if (newLang !== "zh" && state.courseId === "dba2") {
-      showToast(newLang === "ja" ? "已切至 DBA1 日本語版（DBA2 暂为中文）" : "Switched to DBA1 English (DBA2 is ZH only)");
+    if (newLang !== "zh" && state.courseId !== "dba1") {
+      const curLabel = state.courseId.toUpperCase();
+      showToast(newLang === "ja" ? `已切至 DBA1 日本語版（${curLabel} 暂为中文）` : `Switched to DBA1 English (${curLabel} is ZH only)`);
       loadCourse("dba1");
     } else {
       showToast(labelMap[newLang] || labelMap.zh);
